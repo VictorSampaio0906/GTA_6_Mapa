@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#141818">
+<title>Atlas de Leonida</title>
+<link rel="stylesheet" href="atlas.css">
+<script src="dados.js" defer></script><script src="atlas.js" defer></script>
+</head>
+<body>
+<header class="bar">
+<button type="button" class="brand" data-page="map" aria-label="Atlas de Leonida, abrir mapa"><span class="logo" data-icon="compass"></span><span>ATLAS <em>LEONIDA</em></span></button>
+<nav class="nav" aria-label="Seções">
+<button type="button" data-page="map" class="current"><i data-icon="map"></i>Mapa</button>
+<button type="button" data-page="missions"><i data-icon="flag"></i>Missões</button>
+<button type="button" data-page="vehicles"><i data-icon="car"></i>Carros</button>
+<button type="button" data-page="secrets"><i data-icon="spark"></i>Segredos</button>
+<button type="button" data-page="codes"><i data-icon="game"></i>Códigos</button>
+<button type="button" data-page="guides"><i data-icon="book"></i>Guias</button>
+</nav>
+<button type="button" class="journal" id="journal"><i data-icon="target"></i><span>Meu progresso</span></button>
+</header>
+<main id="map-page">
+ <div class="masthead"><div><div class="kicker"><span></span> GTA VI · MAPA INTERATIVO</div><h1>Explore Leonida<span>.</span></h1></div><div class="map-summary"><strong id="catalog-count">—</strong><span>pontos mapeados</span></div></div>
+ <div class="workbench">
+   <aside class="side">
+    <label class="search"><i data-icon="search"></i><input id="map-search" type="search" aria-label="Buscar no mapa" placeholder="Buscar local ou atividade" autocomplete="off"><kbd aria-hidden="true">/</kbd></label>
+    <div class="side-tabs" aria-label="Visão das camadas e locais">
+      <button type="button" class="current" data-pane="layers">Camadas</button><button type="button" data-pane="points">Locais</button><button type="button" data-pane="saved">Salvos</button>
+    </div>
+    <div id="side-tools"></div>
+    <div class="side-body" id="side-body"></div>
+    <label class="hide-found"><i data-icon="check"></i> Ocultar achados <input type="checkbox" id="hide-found" role="switch"></label>
+   </aside>
+   <section class="map-frame" id="map-frame" aria-label="Mapa interativo de Leonida">
+    <canvas id="map" tabindex="0" aria-label="Mapa de Leonida. Use as setas do teclado para mover e mais ou menos para aproximar ou afastar.">Use a lista de locais para explorar o mapa.</canvas>
+    <div class="regions" id="regions" aria-label="Navegar por região"></div>
+    <div class="controls">
+      <button type="button" id="map-home" aria-label="Visão geral de Leonida" title="Visão geral"><i data-icon="locate"></i></button>
+      <div><button type="button" id="map-plus" aria-label="Aproximar" title="Aproximar"><i data-icon="plus"></i></button><button type="button" id="map-minus" aria-label="Afastar" title="Afastar"><i data-icon="minus"></i></button></div>
+      <button type="button" id="map-mode" aria-label="Alternar tema do mapa" title="Alternar tema do mapa"><i data-icon="sun"></i></button>
+      <button type="button" id="map-size" aria-label="Tela cheia" title="Tela cheia"><i data-icon="expand"></i></button>
+    </div>
+    <div class="scale" aria-hidden="true"><i data-icon="compass"></i><span id="map-zoom">100%</span></div>
+    <div class="marker-detail" id="marker-detail" hidden></div>
+   </section>
+ </div>
+ <footer class="foot"><a href="https://github.com/fbritoferreira/gta6#license" target="_blank" rel="noopener">Cartografia e coordenadas adaptadas de Open GTA 6 Map · CC BY 4.0</a><button type="button" id="help" class="link-button">Como usar <i data-icon="help"></i></button></footer>
+</main>
+<main id="library" hidden></main>
+<dialog id="modal" aria-labelledby="modal-title"></dialog>
+<div id="toast" role="status" aria-live="polite"></div>
+</body>
+</html>
