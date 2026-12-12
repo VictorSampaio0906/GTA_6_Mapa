@@ -32,13 +32,105 @@ const icons = {
   key:'<circle cx="8" cy="9" r="4"/><path d="m11 12 9 8m-4-4 2-2m0 4 2-2"/>',
   layers:'<path d="m12 3 9 5-9 5-9-5zm-9 9 9 5 9-5M3 16l9 5 9-5"/>'
 };
-const icon = (name) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${icons[name] || icons.pin}</svg>`;
+const icon = (name) => `<svg class="ico ico-${name}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${icons[name] || icons.pin}</svg>`;
 const groupGlyph = {"Colecionáveis":"gem","Atividades":"flag","Roubos e operações":"key","Locais e serviços":"pin","Exploração":"compass"};
+const regionNames = {
+  vice:"Vice City", hamlet:"Hamlet", keys:"Leonida Keys", gellhorn:"Port Gellhorn",
+  grassrivers:"Grassrivers", ambrosia:"Ambrosia", capri:"Capri", watson:"Watson Bay",
+  kalaga:"Mt. Kalaga", "waning sands":"Waning Sands"
+};
+const placeName = (region) => region ? (regionNames[fold(region)] || region) : "";
+function nearestPlace(point) {
+  let best = "";
+  let distance = Infinity;
+  for (const label of data.labels) {
+    const gap = Math.hypot(point.x - label.x, point.y - label.y);
+    if (gap < distance) {
+      distance = gap;
+      best = label.name;
+    }
+  }
+  return best;
+}
+function placeLabel(point) {
+  const written = point.region && !regionNames[fold(point.region)] ? point.region : "";
+  return written || nearestPlace(point) || placeName(point.region) || "Leonida";
+}
 const points = data.points.map(([id,kind,x,y,name,region,type,note,confidence,edition]) => ({
   id,kind,x,y,name,region,type,note,confidence,edition,
-  search:fold([name,region,type,data.categories[kind].name].join(" "))
+  search:fold([name,region,placeName(region),type,data.categories[kind].name].join(" "))
 }));
 const pointMap = new Map(points.map((point) => [point.id,point]));
+const anchors = Object.fromEntries(data.labels.map((label) => [label.name, label]));
+if (anchors.Hamlet && anchors["Key Lento"]) {
+  const hamlet = anchors.Hamlet;
+  const lento = anchors["Key Lento"];
+  anchors["Leonida Keys"] = { name:"Leonida Keys", x:(hamlet.x + lento.x) / 2, y:(hamlet.y + lento.y) / 2 };
+}
+const chapterAnchor = {
+  "Prólogo":"Leonida Keys",
+  "Capítulo 1":"Leonida Keys",
+  "Capítulo 2":"Port Gellhorn",
+  "Capítulo 3":"Vice City",
+  "Capítulo 4":"Vice City",
+  "Capítulo 5":"Vice City"
+};
+const missionPlaces = {
+  "Unwanted Attention":"Hamlet",
+  "Coming Home":"Hamlet",
+  "Clean Up After Donnie":"Hamlet",
+  "Don Gone":"Key Lento",
+  "Donnie's Lost Drugs":"Key Lento",
+  "Discharge Time":"Vice City",
+  "What's in the Bag?":"Port Gellhorn",
+  "Hit Avery Pawn":"Port Gellhorn",
+  "Prepare for Vice City":"Vice City",
+  "Checking Out":"Vice City",
+  "Welcome to Vice City":"Vice City",
+  "Dubious Provenance":"Capri",
+  "Get Your Wheels":"Vice City",
+  "Boobie Time":"Vice City",
+  "Yasmani's Jewelry Jobs":"Vice City",
+  "Ocean Beach":"Vice Beach"
+};
+const vehicleLabels = { car:"Carro", truck:"Caminhonete", bike:"Moto", boat:"Barco", plane:"Avião", heli:"Helicóptero" };
+let vehicleShot = 0;
+const shotDefs = (id) => `<defs><linearGradient id="${id}b" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffe4f4"/><stop offset=".22" stop-color="#ff4fa3"/><stop offset="1" stop-color="#6d28f0"/></linearGradient><linearGradient id="${id}g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#3ee0ff" stop-opacity=".18"/></linearGradient><radialGradient id="${id}n" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#ff4fa3" stop-opacity=".75"/><stop offset="1" stop-color="#ff4fa3" stop-opacity="0"/></radialGradient><clipPath id="${id}c"><rect width="320" height="120"/></clipPath></defs>`;
+const shotBackdrop = () => `<rect width="320" height="120" fill="#120816"/><ellipse cx="168" cy="28" rx="130" ry="42" fill="#ff4fa3" opacity=".14"/><ellipse cx="230" cy="18" rx="70" ry="28" fill="#3ee0ff" opacity=".12"/>`;
+const shotWheel = (cx, cy, r = 16) => `<g transform="translate(${cx} ${cy})"><g class="wheel"><circle r="${r}" fill="#140812" stroke="#fff6fb" stroke-width="3"/><circle r="${r - 6}" fill="none" stroke="#3ee0ff" stroke-width="1.6"/><path d="M0 ${4 - r}v${(r - 4) * 2}M${4 - r} 0h${(r - 4) * 2}" stroke="#ff4fa3" stroke-width="1.8" stroke-linecap="round"/><circle r="3.4" fill="#3ee0ff"/></g></g>`;
+const shotShine = (id) => `<g clip-path="url(#${id}c)"><rect class="veh-shine" x="-70" y="-10" width="42" height="150" fill="#fff" opacity=".22"/></g>`;
+const vehicleScenes = {
+  car: (id) => `${shotDefs(id)}${shotBackdrop()}<ellipse class="veh-glow" cx="168" cy="108" rx="112" ry="9" fill="url(#${id}n)"/><g class="veh-float"><path fill="url(#${id}b)" d="M52 98V84c18-6 40-22 70-28l40-14c18-6 38-2 50 12l22 20h62c8 0 12 6 12 12v12H52z"/><path fill="url(#${id}g)" d="M128 60l32-14h28l18 18H128z"/><rect class="veh-beam" x="284" y="78" width="14" height="8" rx="2" fill="#e8fbff"/><circle cx="64" cy="86" r="3.2" fill="#ff4fa3"/><path d="M84 98h156" stroke="#3ee0ff" stroke-width="3" stroke-linecap="round" opacity=".75"/>${shotWheel(104, 96)}${shotWheel(228, 96)}</g>${shotShine(id)}`,
+  truck: (id) => `${shotDefs(id)}${shotBackdrop()}<ellipse class="veh-glow" cx="168" cy="110" rx="120" ry="8" fill="url(#${id}n)"/><g class="veh-float"><path fill="url(#${id}b)" d="M42 98V70h112v-16l28-20h58l36 28h22v36H42z"/><path fill="#7a2bff" opacity=".55" d="M46 74h104v20H46z"/><path fill="url(#${id}g)" d="M188 42h36l24 22h-60z"/><rect x="292" y="78" width="10" height="6" rx="1" fill="#e8fbff" class="veh-beam"/><path d="M58 96h196" stroke="#3ee0ff" stroke-width="3" stroke-linecap="round" opacity=".65"/>${shotWheel(96, 96, 17)}${shotWheel(236, 96, 17)}</g>${shotShine(id)}`,
+  bike: (id) => `${shotDefs(id)}${shotBackdrop()}<ellipse class="veh-glow" cx="160" cy="112" rx="100" ry="8" fill="url(#${id}n)"/><g class="veh-float"><path d="M92 90h78" fill="none" stroke="url(#${id}b)" stroke-width="10" stroke-linecap="round"/><rect x="152" y="72" width="34" height="26" rx="6" fill="url(#${id}b)"/><path fill="url(#${id}b)" d="M162 72c10-22 46-22 54 2l-16 10h-34z"/><path fill="#3ee0ff" d="M118 76c14-16 46-16 52 2l-8 8h-40z"/><path d="M186 68 228 90" fill="none" stroke="url(#${id}b)" stroke-width="8" stroke-linecap="round"/><path d="M178 64l16-16h24" fill="none" stroke="#fff6fb" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><circle class="veh-beam" cx="214" cy="46" r="3.2" fill="#e8fbff"/>${shotWheel(92, 90, 20)}${shotWheel(228, 90, 20)}</g>${shotShine(id)}`,
+  boat: (id) => `${shotDefs(id)}${shotBackdrop()}<g class="wave"><path d="M8 102q34-16 68 0t68 0 68 0 68 0" fill="none" stroke="#3ee0ff" stroke-width="3.5" stroke-linecap="round"/><path d="M8 112q34-10 68 0t68 0 68 0 68 0" fill="none" stroke="#ff4fa3" stroke-width="2.4" stroke-linecap="round" opacity=".7"/></g><g class="veh-float"><path fill="url(#${id}b)" d="M36 76 232 58l42 14-36 16C160 108 70 104 36 86z"/><path fill="url(#${id}g)" d="M132 72 154 46h34l22 26z"/><path d="M170 46V30" stroke="#fff6fb" stroke-width="3" stroke-linecap="round"/><path d="M170 34h30" stroke="#3ee0ff" stroke-width="3" stroke-linecap="round"/><circle class="veh-beam" cx="268" cy="66" r="3.2" fill="#e8fbff"/></g>${shotShine(id)}`,
+  plane: (id) => `${shotDefs(id)}${shotBackdrop()}<path class="contrail" d="M28 70H8" stroke="#3ee0ff" stroke-width="3" stroke-linecap="round" stroke-dasharray="5 7"/><g class="veh-float"><path fill="url(#${id}b)" d="M70 66 42 34h20l28 28z"/><path fill="url(#${id}b)" d="M52 74c0-16 46-26 104-26h86c28 0 52 8 60 18 6 8-6 16-36 18H140C86 86 52 82 52 74z"/><path fill="#9af6ff" d="M156 76 214 104h-16L146 76z"/><path fill="url(#${id}g)" d="M228 54h34c8 0 14 3 16 8h-50z"/><g fill="#e8fbff"><circle cx="128" cy="68" r="2.4"/><circle cx="142" cy="68" r="2.4"/><circle cx="156" cy="68" r="2.4"/><circle cx="170" cy="68" r="2.4"/><circle cx="292" cy="70" r="3" class="veh-beam"/></g></g>${shotShine(id)}`,
+  heli: (id) => `${shotDefs(id)}${shotBackdrop()}<g class="veh-float"><path fill="url(#${id}b)" d="M118 64h84c20 0 34 12 34 26v8H112V80c0-10 2-16 6-16z"/><path fill="url(#${id}b)" d="M112 76H70l-10 10h44z"/><path fill="url(#${id}g)" d="M138 70h42c6 0 12 4 14 10H138z"/><path d="M124 98h78M132 98v8M190 98v8" fill="none" stroke="#fff6fb" stroke-width="3" stroke-linecap="round"/><path d="M170 64V46" stroke="#fff6fb" stroke-width="3"/><g transform="translate(170 42)"><g class="rotor"><rect x="-86" y="-3" width="172" height="6" rx="3" fill="#3ee0ff"/></g></g><g transform="translate(58 74)"><g class="rotor rotor-tail"><rect x="-11" y="-2" width="22" height="4" rx="2" fill="#ff4fa3"/></g></g></g>${shotShine(id)}`
+};
+function vehicleClass(name) {
+  const text = fold(name);
+  if (/\b(bike|bmx|manchez|avarus|bobber|faggio|sanchez|bati|akuma|hexer|daemon|scorcher|erode|nightblade|hakuchou|shinobi|diabolus|innovation|sovereign|bagger|wolfsbane|cliffhanger|gargoyle|defiler|esskey|ruffian|vader|pcj|thrust|vortex|stryder|reever|powersurge|shotaro|fcr|carbon)\b/.test(text)) return "bike";
+  if (/\b(bison|slamvan|burrito|boxville|mule|phantom|hauler|rancher|rebel|caracara|sandking|yosemite|marshall|injection|youga|reclaimer|walton|camper|journey|rumpo|speedo|pony|moonbeam|paradise|guardian|benson|pounder|packer|stockade|bus|coach|hellion|crawler|verus|mesa|granger|patriot|dubsta|baller|cavalcade|contender|riata|kamacho|freecrawler|everon|outlaw|vagrant|winky|squaddie|aleutian|dorado|terminus|castigator|boor|ratel|draugur|bobcat|sadler|bodhi|dloader|kalahari|bifta|dune|blazer)\b/.test(text)) return "truck";
+  if (/\b(volatus|maverick|buzzard|frogger|cargobob|swift|supervolito|heli|savage|hunter|akula|havok|seasparrow|annihilator|valkyrie|sparrow)\b/.test(text) || text.includes("helicopter")) return "heli";
+  if (/\b(jet|jets|mammatus|plane|sungrazer|lazer|mallard|dodo|vestra|luxor|shamal|cuban|velum|nimbus|hydra|besra|miljet|titan|pyro|starling|seabreeze|nokota|molotok|alkonost|bombushka|volatol|howard)\b/.test(text) || text.includes("fighter") || text.includes("seaplane")) return "plane";
+  if (/\b(boat|dinghy|speeder|jetmax|marquis|tropic|squalo|seashark|toro|suntrap|longfin|tug|predator|kosatka|avisa)\b/.test(text)) return "boat";
+  return "car";
+}
+function vehicleArt(name, thumb = false) {
+  const kind = vehicleClass(name);
+  const id = `v${vehicleShot++}`;
+  return `<svg class="vehicle-shot${thumb ? " is-thumb" : ""}" viewBox="0 0 320 120" role="img" aria-label="${safe(vehicleLabels[kind])}">${vehicleScenes[kind](id)}</svg>`;
+}
+function missionSpot(mission) {
+  if (mission.marker && pointMap.has(mission.marker)) {
+    const point = pointMap.get(mission.marker);
+    return { text:`Ponto no mapa · ${placeLabel(point)}`, point:point.id, region:"" };
+  }
+  const named = missionPlaces[mission.name];
+  if (named && anchors[named]) return { text:`Referência · ${named}`, point:"", region:named };
+  const region = chapterAnchor[mission.chapter] || "Vice City";
+  return { text:`Região da campanha · ${region}`, point:"", region };
+}
 const missionIds = new Set(data.missions.map((mission) => mission.id));
 const counts = new Map();
 for (const point of points) counts.set(point.kind,(counts.get(point.kind) || 0) + 1);
@@ -150,20 +242,35 @@ function loadBasemap(mode) {
   image.src = (window.LEONIDA_MAPS && window.LEONIDA_MAPS[mode]) || `leonida-${mode}.webp`;
 }
 
+let sizing = false;
+let sizingAgain = false;
 function updateCanvasSize() {
+  if (sizing) {
+    sizingAgain = true;
+    return;
+  }
   const box = $("map-frame").getBoundingClientRect();
   if (box.width < 5 || box.height < 5) return;
-  const previous = camera.base;
+  sizing = true;
+  const fitted = !camera.x;
+  const ratio = camera.base > 0 ? camera.zoom / camera.base : 1;
   camera.width = box.width;
   camera.height = box.height;
   camera.dpr = Math.min(devicePixelRatio || 1,2);
-  canvas.width = Math.round(camera.width*camera.dpr);
-  canvas.height = Math.round(camera.height*camera.dpr);
+  const nextWidth = Math.round(camera.width*camera.dpr);
+  const nextHeight = Math.round(camera.height*camera.dpr);
+  if (canvas.width !== nextWidth) canvas.width = nextWidth;
+  if (canvas.height !== nextHeight) canvas.height = nextHeight;
   camera.base = Math.min(camera.width/(right-left),camera.height/(bottom-north));
-  if (!camera.x) home();
+  if (fitted) home();
   else {
-    camera.zoom = Math.max(camera.base,Math.min(camera.base * 18,camera.zoom / previous * camera.base));
+    camera.zoom = Math.max(camera.base*.87,Math.min(camera.base*18,ratio*camera.base));
     drawSoon();
+  }
+  sizing = false;
+  if (sizingAgain) {
+    sizingAgain = false;
+    updateCanvasSize();
   }
 }
 
@@ -264,6 +371,21 @@ function drawMap() {
     circle(ctx,x,y,7,data.categories[point.kind].color);
   }
   $("map-zoom").textContent = `${Math.round(camera.zoom/camera.base*100)}%`;
+  placePulse();
+}
+
+function placePulse() {
+  const pulse = $("pin-pulse");
+  if (!pulse) return;
+  if (!ui.selected || $("map-page").hidden) {
+    pulse.hidden = true;
+    return;
+  }
+  const [x,y] = screen(ui.selected.x,ui.selected.y);
+  const visible = x > -40 && y > -40 && x < camera.width+40 && y < camera.height+40;
+  pulse.hidden = !visible;
+  pulse.style.left = `${x}px`;
+  pulse.style.top = `${y}px`;
 }
 
 function circle(ctx,x,y,r,color,stroke,width=1) {
@@ -448,7 +570,8 @@ function glyph(kind) {
 function resultRow(point) {
   const category = data.categories[point.kind];
   const found = ui.found.has(point.id);
-  return `<button type="button" class="result" data-point="${safe(point.id)}">${glyph(point.kind)}<span class="result-copy"><strong>${safe(point.name)}</strong><small>${safe(point.region || category.name)}</small></span><i aria-hidden="true">${icon(found ? "check" : "arrow")}</i></button>`;
+  const lead = point.kind === "vehicle" ? vehicleArt(point.name, true) : glyph(point.kind);
+  return `<button type="button" class="result" data-point="${safe(point.id)}">${lead}<span class="result-copy"><strong>${safe(point.name)}</strong><small>${safe(placeLabel(point))}</small></span><i aria-hidden="true">${icon(found ? "check" : "arrow")}</i></button>`;
 }
 
 function renderSide(reset = true) {
@@ -486,9 +609,11 @@ function detail() {
   const category = data.categories[point.kind];
   const reference = point.confidence === "community" ? "Registro comunitário" : "Fonte cartográfica aberta";
   const subtype = { "Vehicle request":"Pedido de veículo","Vehicle spawn":"Ponto de aparecimento","Standout vehicle":"Veículo em destaque" }[point.type];
+  const where = placeLabel(point);
   host.innerHTML = `<div class="detail-top" style="--marker:${category.color}">${glyph(point.kind)}<span>${safe(subtype || category.name)}</span><button type="button" class="close" id="close-point" aria-label="Fechar ponto">${icon("close")}</button></div>
+    ${point.kind === "vehicle" ? vehicleArt(point.name) : ""}
     <h2 id="point-name" tabindex="-1">${safe(point.name)}</h2>
-    <p>${safe(point.region || "Leonida")} · ${reference}${point.edition ? " · Ultimate Edition" : ""}</p>
+    <p>${safe(where)} · ${reference}${point.edition ? " · Ultimate Edition" : ""}</p>
     ${point.note ? `<details${open ? " open" : ""}><summary>Localização e observações da fonte</summary><p lang="en">${safe(point.note)}</p></details>` : ""}
     <div class="btn-row"><button type="button" id="found-point" class="button ${ui.found.has(point.id) ? "" : "primary"}" aria-pressed="${ui.found.has(point.id)}">${icon("check")} ${ui.found.has(point.id) ? "Achado" : "Marcar como achado"}</button><button type="button" id="save-point" class="button" aria-pressed="${ui.saved.has(point.id)}">${icon("bookmark")} ${ui.saved.has(point.id) ? "Salvo" : "Salvar"}</button></div>
     <button type="button" class="text-action" id="next-point" ${visiblePoints.some((entry) => entry.kind === point.kind && entry.id !== point.id && !ui.found.has(entry.id)) ? "" : "disabled"}>Próximo da mesma categoria</button>`;
@@ -531,8 +656,8 @@ function nextPoint() {
 }
 
 const libraryInfo = {
-  missions:["Campanha","Missões de Leonida","Checklist por capítulo com as principais tarefas e missões opcionais da fonte.", "flag"],
-  vehicles:["Garagem","Veículos em destaque","Encontre pontos de aparecimento e pedidos de veículo no mapa.", "car"],
+  missions:["Campanha","Missões de Leonida","Checklist por capítulo, com a região da campanha e atalho para o mapa.", "flag"],
+  vehicles:["Garagem","Veículos em destaque","Ilustração por tipo, região e ponto exato no mapa.", "car"],
   secrets:["Exploração","Segredos de Leonida","Descubra easter eggs, tesouros e pacotes escondidos.", "spark"],
   codes:["PlayStation · Xbox","Códigos e treino","Consulte as sequências publicadas e pratique no direcional.", "game"],
   guides:["Guia de campo","Guias de exploração","Encontre uma atividade, monte uma rota e confira as atualizações do jogo.", "book"]
@@ -590,17 +715,25 @@ function renderLibrary() {
 
 function missionRow(mission) {
   const marked = ui.missions.has(mission.id);
-  return `<article class="entry"><span class="tag">${safe(mission.chapter)}${mission.optional ? " · Opcional" : ""}</span><h2>${safe(mission.name)}</h2><div class="entry-actions">
+  const spot = missionSpot(mission);
+  const jump = spot.point
+    ? `<button type="button" class="button" data-point="${safe(spot.point)}">${icon("pin")} Ver ponto no mapa</button>`
+    : `<button type="button" class="button" data-region="${safe(spot.region)}">${icon("pin")} Ver região no mapa</button>`;
+  return `<article class="entry ${marked ? "is-done" : ""}"><span class="mission-mark ${mission.optional ? "is-optional" : ""}" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m8 12 2.5 2.5L16 9"/></svg></span><span class="tag">${safe(mission.chapter)}${mission.optional ? " · Opcional" : ""}</span><h2>${safe(mission.name)}</h2><p class="where">${icon("pin")} ${safe(spot.text)}</p><div class="entry-actions">
     <button type="button" class="button ${marked ? "primary" : ""}" data-mission="${safe(mission.id)}" aria-pressed="${marked}">${icon("check")} ${marked ? "Concluída" : "Concluir"}</button>
-    ${mission.marker ? `<button type="button" class="button" data-point="${safe(mission.marker)}">${icon("pin")} Ver ponto associado</button>` : ""}
+    ${jump}
     <a class="link-button" href="${safe(mission.source)}" target="_blank" rel="noopener">Ver guia da missão</a></div></article>`;
 }
 
 function pointEntry(point) {
   const category = data.categories[point.kind];
   const marked = ui.found.has(point.id);
-  return `<article class="entry"><div class="entry-head">${glyph(point.kind)}<div><span class="tag">${safe(point.region || category.name)}</span><h2>${safe(point.name)}</h2></div></div>
-    ${point.type === "Vehicle request" ? "<p>Pedido de veículo.</p>" : point.type === "Vehicle spawn" ? "<p>Ponto de aparecimento.</p>" : ""}
+  const where = placeLabel(point);
+  const vehicle = point.kind === "vehicle";
+  const subtype = { "Vehicle request":"Pedido de veículo", "Vehicle spawn":"Ponto de aparecimento", "Standout vehicle":"Veículo em destaque" }[point.type];
+  const tag = vehicle ? `${vehicleLabels[vehicleClass(point.name)]}${where ? ` · ${where}` : ""}` : (where || category.name);
+  return `<article class="entry">${vehicle ? vehicleArt(point.name) : ""}<div class="entry-head">${vehicle ? "" : glyph(point.kind)}<div><span class="tag">${safe(tag)}</span><h2>${safe(point.name)}</h2></div></div>
+    ${vehicle ? `<p>${safe(subtype || "Veículo")}${where ? ` em ${safe(where)}` : ". Abra no mapa para ver o ponto exato"}.</p>` : ""}
     <div class="entry-actions"><button type="button" class="button primary" data-point="${safe(point.id)}">${icon("pin")} Ver no mapa</button>${marked ? '<span class="tag">Achado</span>' : ""}</div></article>`;
 }
 
@@ -668,7 +801,7 @@ function dialog(title,markup) {
 }
 
 function help() {
-  dialog("Use o atlas durante o jogo", `<ol><li>Busque um lugar ou navegue pelas camadas do mapa.</li><li>Selecione um ponto para abrir as informações disponíveis na fonte.</li><li>Salve o ponto para voltar depois ou marque como achado para atualizar seu progresso.</li></ol><button type="button" class="button primary" id="close-help">Explorar</button>`);
+  dialog("Use o App GTA VI durante o jogo", `<ol><li>Busque um lugar ou navegue pelas camadas do mapa.</li><li>Selecione um ponto para abrir as informações disponíveis na fonte.</li><li>Salve o ponto para voltar depois ou marque como achado para atualizar seu progresso.</li></ol><button type="button" class="button primary" id="close-help">Explorar</button>`);
 }
 
 function journal() {
@@ -763,12 +896,17 @@ function pageClick(event) {
     renderSide(false);
   } else if (play.point) openPoint(pointMap.get(play.point),true);
   else if (play.region) {
-    const label = data.labels.find((item) => item.name === play.region);
+    const label = anchors[play.region];
     if (!label) return;
-    ui.region = label.name;
+    if (ui.page !== "map") {
+      showPage("map");
+      ui.selected = null;
+      detail();
+    }
+    ui.region = data.labels.some((item) => item.name === label.name) ? label.name : "";
     camera.x = label.x;
     camera.y = label.y;
-    camera.zoom = Math.max(camera.base*3.4,camera.zoom);
+    camera.zoom = Math.max(camera.base * 3.6, Math.min(camera.zoom || camera.base, camera.base * 8));
     renderRegions();
     drawSoon();
   } else if (play.guide) focusKind(play.guide);

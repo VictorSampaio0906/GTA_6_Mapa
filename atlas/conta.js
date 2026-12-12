@@ -15,7 +15,7 @@ async function request(path,payload) {
 
 const forms = {
   login:{
-    title:"Entre no Atlas",
+    title:"Entre no App GTA VI",
     text:"Use o e-mail da compra e sua senha para abrir o mapa.",
     button:"Entrar no mapa", path:"/api/login", password:true
   },
@@ -38,7 +38,7 @@ const forms = {
 
 function render(mode) {
   const form = forms[mode];
-  card.innerHTML = `<div class="kicker"><span></span> ATLAS LEONIDA</div><h1>${form.title}</h1><p>${form.text}</p>
+  card.innerHTML = `<div class="kicker"><span></span> APP GTA VI</div><h1>${form.title}</h1><p>${form.text}</p>
     <form id="gate-form"><label for="email">E-mail da compra</label><input id="email" name="email" type="email" required maxlength="254" autocomplete="email">
     ${form.password ? `<label for="password">${form.fresh ? "Nova senha" : "Senha"}</label><input id="password" name="password" type="password" required ${form.fresh ? 'minlength="12"' : ""} maxlength="128" autocomplete="${form.fresh ? "new-password" : "current-password"}">` : ""}
     ${form.fresh ? '<label for="confirm">Confirme a senha</label><input id="confirm" name="confirm" type="password" required minlength="12" maxlength="128" autocomplete="new-password">' : ""}

@@ -1,14 +1,14 @@
 <!doctype html>
 <html lang="pt-BR">
 <head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#141818">
-<title>Atlas de Leonida</title>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#100816">
+<title>App GTA VI</title>
 <link rel="stylesheet" href="atlas.css">
 <script src="dados.js" defer></script><script src="atlas.js" defer></script>
 </head>
 <body>
 <header class="bar">
-<button type="button" class="brand" data-page="map" aria-label="Atlas de Leonida, abrir mapa"><span class="logo" data-icon="compass"></span><span>ATLAS <em>LEONIDA</em></span></button>
+<button type="button" class="brand" data-page="map" aria-label="App GTA VI, abrir mapa"><span class="logo"><svg class="logo-mark" viewBox="0 0 24 24" aria-hidden="true"><circle class="logo-ring" cx="12" cy="12" r="9"/><path class="logo-needle" d="m17 7-3 7-7 3 3-7z"/></svg></span><span>APP <em>GTA VI</em></span></button>
 <nav class="nav" aria-label="Seções">
 <button type="button" data-page="map" class="current"><i data-icon="map"></i>Mapa</button>
 <button type="button" data-page="missions"><i data-icon="flag"></i>Missões</button>
@@ -33,6 +33,7 @@
    </aside>
    <section class="map-frame" id="map-frame" aria-label="Mapa interativo de Leonida">
     <canvas id="map" tabindex="0" aria-label="Mapa de Leonida. Use as setas do teclado para mover e mais ou menos para aproximar ou afastar.">Use a lista de locais para explorar o mapa.</canvas>
+    <svg id="pin-pulse" class="pin-pulse" viewBox="0 0 48 48" hidden aria-hidden="true"><circle cx="24" cy="24" r="8"/><circle cx="24" cy="24" r="8"/></svg>
     <div class="regions" id="regions" aria-label="Navegar por região"></div>
     <div class="controls">
       <button type="button" id="map-home" aria-label="Visão geral de Leonida" title="Visão geral"><i data-icon="locate"></i></button>

@@ -1,10 +1,10 @@
-# Atlas de Leonida
+# App GTA VI
 
 Mapa interativo de GTA VI com busca, categorias, missões, veículos, segredos, códigos e progresso.
 
 ## Versão web
 
-[Abra o Atlas de Leonida](https://victorsampaio0906.github.io/GTA_6_Mapa/)
+[Abra o App GTA VI](https://victorsampaio0906.github.io/GTA_6_Mapa/)
 
 O GitHub Pages publica a edição estática da pasta `docs/`. Ela salva o progresso no navegador e permite exportar os registros.
 

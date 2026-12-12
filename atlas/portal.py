@@ -196,7 +196,7 @@ def process_mail():
             db.execute("DELETE FROM access_tokens WHERE expires<=?", (now(),))
             link = create_token(db, email)
         mail = EmailMessage()
-        mail["Subject"] = "Seu acesso ao Atlas de Leonida"
+        mail["Subject"] = "Seu acesso ao App GTA VI"
         mail["From"] = SMTP_FROM
         mail["To"] = email
         mail.set_content(f"Crie ou atualize sua senha pelo link abaixo. Ele expira em uma hora.\n\n{link}\n")
@@ -484,7 +484,7 @@ if __name__ == "__main__":
     elif LOCAL and not sys.argv[1:]:
         port = urlsplit(BASE_URL).port or 80
         with make_server("127.0.0.1", port, application) as server:
-            print(f"Atlas de Leonida · teste local em {BASE_URL}", flush=True)
+            print(f"App GTA VI · teste local em {BASE_URL}", flush=True)
             server.serve_forever()
     else:
         raise SystemExit("Use ATLAS_LOCAL_TEST=1 para teste local ou inicie a aplicação em um servidor WSGI.")
